@@ -1,0 +1,57 @@
+# Kleinanzeigen Jobs Scraper A2A Agent
+
+> A2A v1.0 Agent Card and JSON-RPC 2.0 server for the Kleinanzeigen Jobs Scraper Apify Actor, returning Kleinanzeigen.de local job ads and deterministic search summaries.
+
+## What it is
+
+Kleinanzeigen Jobs Scraper A2A is a self-hostable A2A v1.0 agent for scraping public kleinanzeigen.de Stellenangebote (local, SME, trade, care, hospitality, logistics and mini-job ads) with ad id, title, url, description, full description, company, job category, employment type, experience, salary in EUR and pay period, price, postal code (PLZ), city, location, posting date, image url, detail attributes and scrape timestamp. It wraps the public Apify Actor at https://apify.com/benthepythondev/kleinanzeigen-jobs-scraper. Agents discover it at `/.well-known/agent-card.json`, read the two skills, and call `POST /a2a` with JSON-RPC 2.0.
+
+## Skills
+
+- `kleinanzeigen.search_jobs`: run the Kleinanzeigen Jobs Scraper with `keyword` (optional role matched against listing titles, up to 200 characters), `locationCode` (German PLZ or city name, default berlin, empty string scans all of Germany), `radiusKm` (0 to 200, default 0), `startUrls` (up to 20 http or https kleinanzeigen.de jobs-search URLs that override locationCode and radiusKm), `employmentType` (optional Vollzeit, Teilzeit or Minijob filter, requires fetchDetails true), `fetchDetails` (boolean, default true) and `maxResults` (1 to 5000, default 10). Returns rows with ad_id, url, title, description, full_description, company, attributes, employment_type, job_category, experience, salary_eur, salary_period, price, price_type, plz, city, location, posted_date, image_url and scraped_at.
+- `kleinanzeigen.job_summary`: run a search and compute job_count, unique_job_count, company_count, by_company, city_count, by_city, plz_count, by_plz, employment_type_count, by_employment_type, job_category_count, by_job_category, experience_count, by_experience, posted_date_count, by_posted_date, salary_period_count, by_salary_period, salary_disclosed_count, salary_disclosure_rate, average_salary_eur_by_period, coverage counts for company, city, plz, employment type, job category, experience, salary, salary period, posted date, url, full description, image and attributes, plus a note, from the returned rows only. Counts are job ads returned at run time, not total Kleinanzeigen openings.
+
+## Endpoints (after self-hosting)
+
+- Agent Card: `/.well-known/agent-card.json` (A2A v1.0 AgentCard, JSONRPC interface at `/a2a`)
+- Catalog: `/.well-known/agents.json` (array of agents with capability JSON Schemas)
+- RPC: `POST /a2a` with methods `SendMessage`, `GetTask`, `ListTasks`, `CancelTask`
+- Health: `GET /health`
+
+## Setup
+
+Requirements: Python 3.9 or newer, no third-party packages.
+
+```bash
+git clone https://github.com/benthepythondev00/apify-kleinanzeigen-jobs-scraper-a2a.git
+cd apify-kleinanzeigen-jobs-scraper-a2a
+python3 -m unittest discover -s tests -v
+export APIFY_TOKEN=<your Apify API token>
+export A2A_PUBLIC_URL=https://your-agent-host.example
+python3 server.py --host 127.0.0.1 --port 8787
+```
+
+## Key facts
+
+- Protocol: A2A 1.0, JSON-RPC 2.0 binding.
+- Capabilities: streaming false, pushNotifications false, extendedAgentCard false.
+- Default request: keyword blank, locationCode berlin, radiusKm 0, fetchDetails true, maxResults 10. Pass an empty locationCode string to scan all of Germany.
+- The Actor runs with the default Apify Residential DE proxy configuration because kleinanzeigen.de blocks datacenter IPs; residential proxy traffic has its own Apify proxy cost.
+- `employmentType`, `experience`, `salary_eur`, `salary_period`, `company`, `full_description` and `attributes` come from detail pages, so they are null when `fetchDetails` is false.
+- When Kleinanzeigen returns no matching ads, the Actor pushes one status no_results marker row and ends SUCCEEDED; the A2A task completes with count 0, items [] and the marker message in note. A failed, aborted or timed-out run produces a failed task with the run message.
+- Row salary_eur is null when the ad states no pay; salary_period is hour, month, year or null; missing values are null.
+- The server collects at most 10,000 rows from the run dataset.
+- Task state is in memory for the last 500 tasks and is not persisted across restarts.
+- Every request runs the paid Apify Actor on the server's account. Set `A2A_BEARER_TOKEN` when exposed publicly.
+- Live prices, plan discounts, limits and terms: https://apify.com/benthepythondev/kleinanzeigen-jobs-scraper
+- Source: https://github.com/benthepythondev00/apify-kleinanzeigen-jobs-scraper-a2a
+
+## Example task
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"data":{"keyword":"Fahrer","locationCode":"berlin","radiusKm":20,"maxResults":10}}]}}}
+```
+
+## Independent project
+
+This is an independent wrapper around the public Apify Actor. It is not endorsed by Apify or by Kleinanzeigen.de. Verify hiring, salary and company details against the linked Kleinanzeigen listing and the product page at https://apify.com/benthepythondev/kleinanzeigen-jobs-scraper.

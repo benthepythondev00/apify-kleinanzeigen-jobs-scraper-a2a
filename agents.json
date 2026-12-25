@@ -1,0 +1,308 @@
+[
+  {
+    "name": "Kleinanzeigen Jobs Scraper - German Local Job Ads",
+    "description": "Scrape job listings (Stellenangebote) from Kleinanzeigen (Germany). Parses title, employment type, salary, company, city & posting date into clean fields. Captures local / SME / mini-job inventory missing from corporate ATS boards. Filter by role, location & employment type.",
+    "url": "https://apify-kleinanzeigen-jobs-scraper-a2a.example.com/a2a",
+    "version": "0.1.23",
+    "capabilities": [
+      {
+        "name": "search_jobs",
+        "description": "Query Kleinanzeigen.de local job ads and return job rows with ad_id, title, url, description, full_description, company, job_category, employment_type, experience, salary_eur, salary_period, price, price_type, city, plz, location, posted_date, image_url and attributes.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "keyword": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "description": "Optional German job role or title keyword matched against each listing title, for example fahrer, pflegekraft, erzieher or aushilfe. Up to 200 characters. Omitted or blank returns every local job in the location, matching the Actor default."
+            },
+            "locationCode": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "berlin",
+              "description": "German postal code (PLZ, for example 10115) or city name (for example berlin, muenchen or hamburg). City names are resolved to the Kleinanzeigen location id by the Actor. Omitted with no startUrls uses berlin, the Actor input schema default; pass an empty string to scan all of Germany."
+            },
+            "radiusKm": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200,
+              "default": 0,
+              "description": "Search radius around locationCode in kilometers, 0 to 200. Default 0. Ignored when startUrls supplies exact search URLs."
+            },
+            "startUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "maxItems": 20,
+              "description": "Optional list of up to 20 exact kleinanzeigen.de jobs-search URLs, for example https://www.kleinanzeigen.de/s-jobs/berlin/c102l3331. Only http or https URLs on kleinanzeigen.de or www.kleinanzeigen.de are accepted. When supplied, the Actor uses these search URLs instead of building one from locationCode and radiusKm; keyword and employmentType still filter the returned listings."
+            },
+            "employmentType": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "description": "Optional case-insensitive filter on the listing's employment type (Art der Anstellung), for example Vollzeit, Teilzeit or Minijob. Omitted or blank returns all employment types."
+            },
+            "fetchDetails": {
+              "type": "boolean",
+              "default": true,
+              "description": "Open each listing detail page to extract the full description, employment type, salary, experience, company and attributes. Default true. Turning it off is faster and cheaper but returns only card fields such as title, city, posted date and url."
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 10,
+              "description": "Maximum job listings returned, 1 to 5000. Default 10, matching the Actor input schema default and Store example input."
+            }
+          },
+          "additionalProperties": false,
+          "required": []
+        },
+        "output_schema": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "string"
+            },
+            "input": {
+              "type": "object"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "One Kleinanzeigen job row with fields ad_id, url, title, description, price, price_type, plz, city, location, posted_date, image_url, scraped_at, full_description, company, attributes, employment_type, job_category, experience, salary_eur and salary_period. full_description, company and attributes appear only when fetchDetails opens the detail page; missing values are null. salary_eur is a number when the ad states a positive hourly, monthly or yearly pay, and salary_period is hour, month, year or null."
+              }
+            },
+            "runId": {
+              "type": "string"
+            },
+            "datasetId": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "job_summary",
+        "description": "Aggregate returned Kleinanzeigen job rows into company, city, PLZ, employment type, job category, experience, posted date and salary period counts, salary disclosure rate, per-period average salary and coverage counts.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "keyword": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "description": "Optional German job role or title keyword matched against each listing title, for example fahrer, pflegekraft, erzieher or aushilfe. Up to 200 characters. Omitted or blank returns every local job in the location, matching the Actor default."
+            },
+            "locationCode": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "berlin",
+              "description": "German postal code (PLZ, for example 10115) or city name (for example berlin, muenchen or hamburg). City names are resolved to the Kleinanzeigen location id by the Actor. Omitted with no startUrls uses berlin, the Actor input schema default; pass an empty string to scan all of Germany."
+            },
+            "radiusKm": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200,
+              "default": 0,
+              "description": "Search radius around locationCode in kilometers, 0 to 200. Default 0. Ignored when startUrls supplies exact search URLs."
+            },
+            "startUrls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "maxItems": 20,
+              "description": "Optional list of up to 20 exact kleinanzeigen.de jobs-search URLs, for example https://www.kleinanzeigen.de/s-jobs/berlin/c102l3331. Only http or https URLs on kleinanzeigen.de or www.kleinanzeigen.de are accepted. When supplied, the Actor uses these search URLs instead of building one from locationCode and radiusKm; keyword and employmentType still filter the returned listings."
+            },
+            "employmentType": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "description": "Optional case-insensitive filter on the listing's employment type (Art der Anstellung), for example Vollzeit, Teilzeit or Minijob. Omitted or blank returns all employment types."
+            },
+            "fetchDetails": {
+              "type": "boolean",
+              "default": true,
+              "description": "Open each listing detail page to extract the full description, employment type, salary, experience, company and attributes. Default true. Turning it off is faster and cheaper but returns only card fields such as title, city, posted date and url."
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 10,
+              "description": "Maximum job listings returned, 1 to 5000. Default 10, matching the Actor input schema default and Store example input."
+            }
+          },
+          "additionalProperties": false,
+          "required": []
+        },
+        "output_schema": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "string"
+            },
+            "input": {
+              "type": "object"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "summary": {
+              "type": "object",
+              "properties": {
+                "job_count": {
+                  "type": "integer"
+                },
+                "unique_job_count": {
+                  "type": "integer"
+                },
+                "company_count": {
+                  "type": "integer"
+                },
+                "by_company": {
+                  "type": "object"
+                },
+                "city_count": {
+                  "type": "integer"
+                },
+                "by_city": {
+                  "type": "object"
+                },
+                "plz_count": {
+                  "type": "integer"
+                },
+                "by_plz": {
+                  "type": "object"
+                },
+                "employment_type_count": {
+                  "type": "integer"
+                },
+                "by_employment_type": {
+                  "type": "object"
+                },
+                "job_category_count": {
+                  "type": "integer"
+                },
+                "by_job_category": {
+                  "type": "object"
+                },
+                "experience_count": {
+                  "type": "integer"
+                },
+                "by_experience": {
+                  "type": "object"
+                },
+                "posted_date_count": {
+                  "type": "integer"
+                },
+                "by_posted_date": {
+                  "type": "object"
+                },
+                "salary_period_count": {
+                  "type": "integer"
+                },
+                "by_salary_period": {
+                  "type": "object"
+                },
+                "salary_disclosed_count": {
+                  "type": "integer"
+                },
+                "salary_disclosure_rate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "average_salary_eur_by_period": {
+                  "type": "object"
+                },
+                "with_company_count": {
+                  "type": "integer"
+                },
+                "with_city_count": {
+                  "type": "integer"
+                },
+                "with_plz_count": {
+                  "type": "integer"
+                },
+                "with_employment_type_count": {
+                  "type": "integer"
+                },
+                "with_job_category_count": {
+                  "type": "integer"
+                },
+                "with_experience_count": {
+                  "type": "integer"
+                },
+                "with_salary_count": {
+                  "type": "integer"
+                },
+                "with_salary_period_count": {
+                  "type": "integer"
+                },
+                "with_posted_date_count": {
+                  "type": "integer"
+                },
+                "with_url_count": {
+                  "type": "integer"
+                },
+                "with_full_description_count": {
+                  "type": "integer"
+                },
+                "with_image_url_count": {
+                  "type": "integer"
+                },
+                "with_attributes_count": {
+                  "type": "integer"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            },
+            "runId": {
+              "type": "string"
+            },
+            "datasetId": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    ],
+    "authentication": {
+      "type": "none"
+    },
+    "logo_url": "https://apify-image-uploads-prod.s3.us-east-1.amazonaws.com/OrNCCV6o1j55LyOTZ-actor-171kI4RBHtaDNb4xI-EfCRZJkxjX-kleinanzeigen-jobs-scraper.png",
+    "agent_card_url": "https://apify-kleinanzeigen-jobs-scraper-a2a.example.com/.well-known/agent-card.json",
+    "documentation_url": "https://apify.com/benthepythondev/kleinanzeigen-jobs-scraper"
+  }
+]
